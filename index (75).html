@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171717">
+  <title>BURGADEX | La ruta de las mejores burgers</title>
+  <style>
+    :root{--bg:#111;--panel:#1d1d1d;--panel2:#292929;--gold:#f5b942;--text:#f7f4ed;--muted:#b8b3a9;--line:#393939;--red:#e36a52}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+    header{padding:22px 18px 16px;background:linear-gradient(135deg,#1c1c1c,#111);border-bottom:1px solid var(--line)}
+    .wrap{max-width:980px;margin:auto}.brand{font-weight:950;letter-spacing:2px;color:var(--gold);font-size:30px}.tag{color:var(--muted);font-size:12px;letter-spacing:1.5px}
+    nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}button,.tab{border:0;border-radius:10px;padding:11px 15px;font-weight:700;cursor:pointer}
+    .tab{background:var(--panel2);color:var(--text)}.tab.active,.primary{background:var(--gold);color:#171717}.secondary{background:var(--panel2);color:var(--text)}
+    main{max-width:980px;margin:22px auto;padding:0 16px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+    h1,h2,h3{line-height:1.2}h1{font-size:26px;margin:0 0 8px}h2{font-size:20px;margin:0 0 14px}h3{font-size:17px;margin:0 0 6px}
+    p,.muted{color:var(--muted)}label{display:block;font-weight:650;margin:12px 0 5px}
+    input,select,textarea{width:100%;padding:12px;border:1px solid #4a4a4a;border-radius:9px;background:#101010;color:var(--text);font:inherit}
+    textarea{min-height:90px;resize:vertical}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+    .card{background:var(--panel2);padding:14px;border-radius:12px;border:1px solid var(--line)}.card p{margin:5px 0}
+    .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.hidden{display:none!important}.notice{padding:12px;border-radius:10px;background:#332b19;color:#ffe0a0;margin:12px 0}
+    .success{background:#183323;color:#b8f0c8}.error{background:#3a201d;color:#ffc0b5}.rating{color:var(--gold);font-weight:800}
+    footer{text-align:center;color:#777;padding:24px;font-size:12px}small{color:var(--muted)}
+  </style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="brand">BURGADEX 🍔</div>
+  <div class="tag">DESCUBRÍ · PUNTUÁ · RECORRÉ</div>
+  <nav id="nav" class="hidden">
+    <button class="tab active" data-view="rankings">Ranking</button>
+    <button class="tab" data-view="rate">Puntuar</button>
+    <button class="tab" data-view="passport">Pasaporte</button>
+    <button class="tab" data-view="account">Mi cuenta</button>
+  </nav>
+</div></header>
+<main>
+  <div id="message" class="notice hidden" role="status"></div>
+
+  <section id="authView" class="panel">
+    <h1>Bienvenido a Burgadex</h1>
+    <p>Creá tu cuenta y empezá a descubrir las hamburguesas de tu localidad.</p>
+    <div class="grid">
+      <div>
+        <h2>Crear cuenta</h2>
+        <form id="registerForm">
+          <label for="regName">Nombre de usuario</label><input id="regName" required maxlength="24" placeholder="Ej.: burgerfan23">
+          <label for="regLocality">Localidad</label><input id="regLocality" required maxlength="80" placeholder="Ej.: Rosario">
+          <label for="regEmail">Email</label><input id="regEmail" type="email" required autocomplete="email">
+          <label for="regPassword">Contraseña (mínimo 6 caracteres)</label><input id="regPassword" type="password" minlength="6" required autocomplete="new-password">
+          <div class="actions"><button class="primary" type="submit">Crear mi cuenta</button></div>
+        </form>
+      </div>
+      <div>
+        <h2>Ya tengo cuenta</h2>
+        <form id="loginForm">
+          <label for="loginEmail">Email</label><input id="loginEmail" type="email" required autocomplete="email">
+          <label for="loginPassword">Contraseña</label><input id="loginPassword" type="password" required autocomplete="current-password">
+          <div class="actions"><button class="primary" type="submit">Ingresar</button></div>
+        </form>
+        <button id="resetPassword" class="secondary" type="button">Recuperar contraseña</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="appView" class="hidden">
+    <div class="panel">
+      <h1 id="welcome">¡Hola, burgerfan!</h1>
+      <p id="localityLabel"></p>
+    </div>
+    <section id="rankingsView" class="view">
+      <div class="panel">
+        <h2>🍔 Hamburgueserías de tu localidad</h2>
+        <p>Elegí un local para ver sus hamburguesas. El catálogo lo administra Burgadex.</p>
+        <div id="businessList" class="grid"></div>
+      </div>
+      <div class="panel">
+        <h2>Ranking de hamburguesas</h2>
+        <div id="rankingList"><p class="muted">Todavía no hay puntuaciones publicadas.</p></div>
+      </div>
+    </section>
+    <section id="rateView" class="view hidden">
+      <div class="panel">
+        <h2>⭐ Puntuar una hamburguesa</h2>
+        <form id="ratingForm">
+          <label for="ratingBusiness">Hamburguesería</label><select id="ratingBusiness" required><option value="">Elegí un local</option></select>
+          <label for="ratingBurger">Hamburguesa</label><select id="ratingBurger" required><option value="">Primero elegí un local</option></select>
+          <label for="ratingScore">Tu puntuación</label><select id="ratingScore" required><option value="5">5 - Excelente</option><option value="4">4 - Muy buena</option><option value="3">3 - Buena</option><option value="2">2 - Regular</option><option value="1">1 - No me gustó</option></select>
+          <label for="ratingComment">Comentario</label><textarea id="ratingComment" maxlength="1000" placeholder="¿Qué te pareció?"></textarea>
+          <label for="ratingPhoto">Enlace de foto (opcional)</label><input id="ratingPhoto" type="url" placeholder="https://...">
+          <small>En esta versión no se suben archivos. Podés pegar un enlace público a una imagen; no uses enlaces privados.</small>
+          <div class="actions"><button class="primary" type="submit">Publicar puntuación</button></div>
+        </form>
+      </div>
+    </section>
+    <section id="passportView" class="view hidden">
+      <div class="panel"><h2>🛂 Mi pasaporte burger</h2><p>Los sellos se acreditarán cuando el equipo de Burgadex valide el QR del local. Esta primera versión muestra los sellos que estén guardados en tu cuenta.</p><div id="stampList"><p class="muted">Todavía no tenés sellos.</p></div></div>
+    </section>
+    <section id="accountView" class="view hidden">
+      <div class="panel"><h2>Mi cuenta</h2><p id="accountInfo"></p><button id="logout" class="secondary">Cerrar sesión</button></div>
+    </section>
+  </section>
+</main>
+<footer>BURGADEX · Proyecto comunitario de hamburguesas de Argentina</footer>
+
+<!-- Firebase compat SDK: no requiere Node.js ni compilación. -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+/*
+  IMPORTANTE: reemplazá los valores de ejemplo por la configuración web
+  de Firebase que aparece en Configuración del proyecto > Tus aplicaciones.
+  La configuración web NO es una contraseña. Nunca pegues aquí claves privadas
+  de cuentas de servicio.
+*/
+const firebaseConfig = {
+  apiKey: "PEGAR_API_KEY",
+  authDomain: "PEGAR_AUTH_DOMAIN",
+  projectId: "PEGAR_PROJECT_ID",
+  storageBucket: "PEGAR_STORAGE_BUCKET",
+  messagingSenderId: "PEGAR_MESSAGING_SENDER_ID",
+  appId: "PEGAR_APP_ID"
+};
+
+const $ = (id) => document.getElementById(id);
+let auth = null, db = null, currentUser = null, profile = null, businesses = [], burgers = [];
+
+function message(text, type="notice") {
+  const el=$("message"); el.textContent=text; el.className="notice "+(type==="error"?"error":type==="success"?"success":""); el.classList.remove("hidden");
+}
+function clearMessage(){ $("message").classList.add("hidden"); }
+function safeText(value){ return String(value ?? "").replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function initFirebase(){
+  if(firebaseConfig.apiKey.startsWith("PEGAR_")) {
+    message("Falta pegar la configuración web de Firebase en este archivo antes de usar la aplicación.", "error");
+    return false;
+  }
+  firebase.initializeApp(firebaseConfig);
+  auth=firebase.auth(); db=firebase.firestore();
+  return true;
+}
+
+async function loadProfile(user){
+  const ref=db.collection("users").doc(user.uid);
+  const snap=await ref.get();
+  if(snap.exists) profile=snap.data();
+  else profile={username:user.email.split("@")[0], locality:""};
+  $("welcome").textContent="¡Hola, "+(profile.username||"burgerfan")+"!";
+  $("localityLabel").textContent=profile.locality ? "Tu localidad: "+profile.locality : "Todavía no configuraste tu localidad.";
+  $("accountInfo").textContent=(profile.username||"Usuario")+" · "+user.email+" · "+(profile.locality||"Localidad no configurada");
+  $("authView").classList.add("hidden"); $("appView").classList.remove("hidden"); $("nav").classList.remove("hidden");
+  await loadCatalog();
+  await loadStamps();
+}
+async function loadCatalog(){
+  $("businessList").innerHTML="<p class='muted'>Cargando hamburgueserías...</p>";
+  $("ratingBusiness").innerHTML='<option value="">Elegí un local</option>';
+  try {
+    let query=db.collection("businesses");
+    if(profile.locality) query=query.where("locality","==",profile.locality);
+    const snap=await query.get();
+    businesses=snap.docs.map(d=>({id:d.id,...d.data()}));
+    if(!businesses.length) $("businessList").innerHTML="<p class='muted'>Todavía no cargamos hamburgueserías para esta localidad. ¡Pronto habrá novedades!</p>";
+    else $("businessList").innerHTML=businesses.map(b=>`<article class="card"><h3>${safeText(b.name||"Hamburguesería")}</h3><p>${safeText(b.address||b.locality||"")}</p><button class="primary" onclick="chooseBusiness('${safeText(b.id)}')">Ver hamburguesas</button></article>`).join("");
+    businesses.forEach(b=>$("ratingBusiness").add(new Option(b.name||b.id,b.id)));
+    await loadRanking();
+  } catch(e){ $("businessList").innerHTML="<p class='muted'>No se pudo cargar el catálogo. Revisá la conexión y las reglas de Firestore.</p>"; console.error(e); }
+}
+async function chooseBusiness(id){
+  const b=businesses.find(x=>x.id===id); if(!b)return;
+  showView("rate");
+  $("ratingBusiness").value=id;
+  await loadBurgers(id);
+}
+async function loadBurgers(businessId){
+  $("ratingBurger").innerHTML='<option value="">Cargando...</option>';
+  const snap=await db.collection("burgers").where("businessId","==",businessId).get();
+  burgers=snap.docs.map(d=>({id:d.id,...d.data()}));
+  $("ratingBurger").innerHTML='<option value="">Elegí una hamburguesa</option>';
+  burgers.forEach(b=>$("ratingBurger").add(new Option(b.name||b.id,b.id)));
+}
+async function loadRanking(){
+  try {
+    const snap=await db.collection("ratings").get();
+    const rows=snap.docs.map(d=>d.data()).filter(r=>!profile.locality||r.locality===profile.locality);
+    if(!rows.length){$("rankingList").innerHTML="<p class='muted'>Todavía no hay puntuaciones publicadas en esta localidad.</p>";return;}
+    const groups={};
+    rows.forEach(r=>{const k=r.burgerId; if(!groups[k])groups[k]={name:r.burgerName||"Hamburguesa",sum:0,count:0};groups[k].sum+=Number(r.score)||0;groups[k].count++;});
+    const sorted=Object.values(groups).sort((a,b)=>(b.sum/b.count)-(a.sum/a.count));
+    $("rankingList").innerHTML=sorted.map((r,i)=>`<article class="card"><h3>#${i+1} ${safeText(r.name)}</h3><p class="rating">★ ${(r.sum/r.count).toFixed(1)} / 5</p><small>${r.count} puntuación(es)</small></article>`).join("");
+  } catch(e){ $("rankingList").innerHTML="<p class='muted'>No se pudo cargar el ranking.</p>"; }
+}
+async function loadStamps(){
+  const snap=await db.collection("passportStamps").where("userId","==",currentUser.uid).get();
+  if(snap.empty){$("stampList").innerHTML="<p class='muted'>Todavía no tenés sellos. ¡Visitá hamburgueserías participantes!</p>";return;}
+  $("stampList").innerHTML=snap.docs.map(d=>{const s=d.data();return `<article class="card">🏅 <b>${safeText(s.businessName||"Sello Burgadex")}</b><p>${safeText(s.locality||"")}</p></article>`}).join("");
+}
+function showView(name){
+  document.querySelectorAll(".view").forEach(v=>v.classList.add("hidden"));
+  $(name+"View").classList.remove("hidden");
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("active",t.dataset.view===name));
+}
+document.querySelectorAll(".tab").forEach(t=>t.addEventListener("click",()=>showView(t.dataset.view)));
+$("registerForm").addEventListener("submit",async e=>{
+  e.preventDefault();clearMessage();
+  try{
+    const username=$("regName").value.trim(), locality=$("regLocality").value.trim();
+    const cred=await auth.createUserWithEmailAndPassword($("regEmail").value.trim(),$("regPassword").value);
+    await db.collection("users").doc(cred.user.uid).set({username,locality,email:cred.user.email,createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    message("¡Cuenta creada! Bienvenido a Burgadex.","success");
+  }catch(e){message(e.message,"error");}
+});
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();clearMessage();
+  try{await auth.signInWithEmailAndPassword($("loginEmail").value.trim(),$("loginPassword").value);}
+  catch(e){message(e.message,"error");}
+});
+$("resetPassword").addEventListener("click",async()=>{
+  const email=$("loginEmail").value.trim(); if(!email){message("Primero escribí tu email en el campo de ingreso.");return;}
+  try{await auth.sendPasswordResetEmail(email);message("Te enviamos un correo para recuperar la contraseña.","success");}catch(e){message(e.message,"error");}
+});
+$("logout").addEventListener("click",()=>auth.signOut());
+$("ratingBusiness").addEventListener("change",e=>loadBurgers(e.target.value));
+$("ratingForm").addEventListener("submit",async e=>{
+  e.preventDefault();clearMessage();
+  try{
+    const burger=burgers.find(b=>b.id===$("ratingBurger").value);
+    const business=businesses.find(b=>b.id===$("ratingBusiness").value);
+    if(!burger||!business) throw new Error("Elegí una hamburguesería y una hamburguesa.");
+    await db.collection("ratings").add({userId:currentUser.uid,username:profile.username||"Usuario",locality:profile.locality||"",businessId:business.id,businessName:business.name||"",burgerId:burger.id,burgerName:burger.name||"",score:Number($("ratingScore").value),comment:$("ratingComment").value.trim(),photoUrl:$("ratingPhoto").value.trim(),createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+    $("ratingForm").reset();message("¡Gracias! Tu puntuación fue publicada.","success");await loadRanking();
+  }catch(e){message(e.message,"error");}
+});
+if(initFirebase()){
+  auth.onAuthStateChanged(async user=>{
+    currentUser=user;
+    if(user){try{await loadProfile(user);}catch(e){message("No se pudo cargar tu perfil. Revisá las reglas de Firestore.", "error");console.error(e);}}
+    else{$("authView").classList.remove("hidden");$("appView").classList.add("hidden");$("nav").classList.add("hidden");}
+  });
+}
+</script>
+</body>
+</html>
