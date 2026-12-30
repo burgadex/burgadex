@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ruta de la Burger</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@800&family=DM+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--fondo:#f3f3ff;--caja:#fff;--texto:#17133f;--azul:#2b35e0;--rosa:#ff4673;--queso:#ffc933}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--fondo:#100d2b;--caja:#1e1a47;--texto:#f3f3ff}}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:520px;padding:0 16px 110px;background:var(--fondo);color:var(--texto);font:16px/1.45 'DM Sans',sans-serif}
+h1,h2,.num{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;letter-spacing:-.03em}
+h1{margin:0 -16px 16px;padding:28px 20px 24px;background:var(--azul);color:#fff;font-size:44px;line-height:.95;border-radius:0 0 32px 32px}
+h2{font-size:26px;margin:24px 0 8px}
+input,select,textarea,button{font:inherit;width:100%;padding:14px 16px;margin:5px 0;border:0;border-radius:16px;background:var(--caja);color:var(--texto)}
+button{background:var(--azul);color:#fff;font-weight:700;cursor:pointer}
+:focus-visible{outline:3px solid var(--rosa)}
+.caja{background:var(--caja);border-radius:24px;padding:16px;margin:10px 0}
+.puesto{display:flex;align-items:center;gap:14px}
+.puesto>div{flex:1}
+.num{font-size:34px;min-width:30px;color:var(--azul)}
+.nota{background:var(--queso);color:#17133f;border-radius:99px;padding:6px 12px;font-weight:700;white-space:nowrap}
+.primero{background:var(--rosa);color:#17133f;padding:24px 20px;font-size:21px}
+.primero .num{color:#17133f;font-size:64px}
+.ads{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ads div{display:flex;align-items:end;min-height:104px;padding:10px;border-radius:20px;background:var(--queso);color:#17133f;font-weight:700;font-size:14px;line-height:1.15}
+.estrellas{display:flex;flex-direction:row-reverse;justify-content:center}
+.estrellas input{position:absolute;opacity:0;width:1px}
+.estrellas label{font-size:46px;color:#9996b8;cursor:pointer;padding:0 4px}
+.estrellas input:checked~label{color:var(--queso)}
+.estrellas input:focus-visible+label{outline:3px solid var(--rosa)}
+.sello{display:inline-grid;place-content:center;width:100px;height:100px;border:4px double var(--rosa);border-radius:50%;color:var(--rosa);text-align:center;font-size:13px;font-weight:700;transform:rotate(-8deg)}
+.falta{border:2px dashed;color:var(--texto);opacity:.45;transform:none}
+img{max-width:100%;border-radius:16px}
+nav{position:fixed;bottom:12px;left:12px;right:12px;max-width:496px;margin:auto;display:flex;gap:4px;padding:6px;border-radius:99px;background:#17133f;box-shadow:0 8px 24px #0004}
+nav[hidden]{display:none}
+nav button{margin:0;border-radius:99px;background:none}
+nav button.activa{background:var(--rosa);color:#17133f}
+a{color:inherit;font-weight:700}
+</style>
+</head>
+<body>
+<h1>Ruta de la Burger</h1>
+<main id="app">Cargando…</main>
+<nav id="nav" hidden><button data-t="ranking">Ranking</button><button data-t="puntuar">Puntuar</button><button data-t="pasaporte">Pasaporte</button></nav>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,getDoc,setDoc,collection,getDocs,query,where,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getStorage,ref,uploadBytes,getDownloadURL} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-storage.js";
+
+// 1) Pegá acá la configuración de tu proyecto Firebase
+const config={apiKey:"TU_API_KEY",authDomain:"TU_PROYECTO.firebaseapp.com",projectId:"TU_PROYECTO",storageBucket:"TU_BUCKET",appId:"TU_APP_ID"};
+// 2) Agregá las localidades donde vas a funcionar
+const LOCALIDADES=["Palermo","Caballito","Villa Crespo","San Telmo","Belgrano","Almagro"];
+const NIVELES=[[1,"Primer mordisco"],[3,"Catador de burgers"],[5,"Experto en burgers"],[10,"Master de la hamburguesa"]];
+
+const fb=initializeApp(config),auth=getAuth(fb),db=getFirestore(fb),st=getStorage(fb);
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const opciones=(lista,sel)=>lista.map(([v,n])=>`<option value="${esc(v)}" ${v===sel?"selected":""}>${esc(n)}</option>`).join("");
+const lista=async(...q)=>(await getDocs(query(...q))).docs.map(d=>({id:d.id,...d.data()}));
+let yo,loc,locales=[],tab="ranking";
+
+function login(){
+  $("#nav").hidden=true;
+  $("#app").innerHTML=`<form id="f" class="caja">
+  <input name="email" type="email" placeholder="Email" required>
+  <input name="clave" type="password" placeholder="Contraseña (mínimo 6)" minlength="6" required>
+  <button value="entrar">Ingresar</button>
+  <p>¿Sos nuevo? Completá también esto:</p>
+  <input name="nombre" placeholder="Nombre de usuario" maxlength="25">
+  <select name="loc">${opciones(LOCALIDADES.map(l=>[l,l]))}</select>
+  <button value="crear">Crear cuenta</button></form>`;
+  $("#f").onsubmit=async e=>{
+    e.preventDefault();
+    const d=Object.fromEntries(new FormData(e.target));
+    try{
+      if(e.submitter.value==="entrar") return await signInWithEmailAndPassword(auth,d.email,d.clave);
+      if(!d.nombre.trim()) return alert("Elegí un nombre de usuario");
+      const {user}=await createUserWithEmailAndPassword(auth,d.email,d.clave);
+      await setDoc(doc(db,"usuarios",user.uid),{nombre:d.nombre.trim(),localidad:d.loc});
+      await entrar(user);
+    }catch(err){alert("No se pudo ingresar: "+err.code)}
+  };
+}
+
+async function entrar(user){
+  const u=await getDoc(doc(db,"usuarios",user.uid));
+  if(!u.exists()) return;
+  yo={uid:user.uid,...u.data()}; loc=yo.localidad;
+  await sellar();
+  $("#nav").hidden=false;
+  await mostrar();
+}
+
+// El QR de cada local abre: https://tu-app/?sello=ID_LOCAL.CODIGO
+async function sellar(){
+  const q=new URLSearchParams(location.search).get("sello");
+  if(!q) return;
+  const [local,codigo]=q.split(".");
+  try{
+    await setDoc(doc(db,"usuarios",yo.uid,"sellos",local),{codigo,fecha:serverTimestamp()});
+    alert("¡Sello ganado!"); tab="pasaporte";
+  }catch{alert("No se pudo sellar: el QR no es válido o ya tenías este sello.")}
+  history.replaceState(null,"",location.pathname);
+}
+
+async function mostrar(){
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("activa",b.dataset.t===tab));
+  locales=await lista(collection(db,"locales"),where("localidad","==",loc));
+  $("#app").innerHTML=`<select id="loc">${opciones(LOCALIDADES.map(l=>[l,l]),loc)}</select><div id="vista"></div><button id="salir">Cerrar sesión</button>`;
+  $("#loc").onchange=e=>{loc=e.target.value;mostrar()};
+  $("#salir").onclick=()=>signOut(auth);
+  await {ranking,puntuar,pasaporte}[tab]();
+}
+
+async function ranking(){
+  const [ads,resenas,juntadas]=await Promise.all([getDoc(doc(db,"destacados",loc)),
+    lista(collection(db,"resenas"),where("localidad","==",loc)),
+    lista(collection(db,"juntadas"),where("localidad","==",loc))]);
+  const pagos=ads.data()?.locales??[];
+  const t={};
+  for(const r of resenas){const k=r.localId+"|"+r.burgerId;t[k]??={...r,suma:0,n:0};t[k].suma+=r.puntaje;t[k].n++}
+  const orden=Object.values(t).sort((a,b)=>b.suma/b.n-a.suma/a.n||b.n-a.n);
+  $("#vista").innerHTML=`<h2>Destacadas</h2><div class="ads">${[0,1,2].map(i=>`<div>${esc(locales.find(l=>l.id===pagos[i])?.nombre??"Tu local acá")}</div>`).join("")}</div>
+  <h2>Ranking</h2>${orden.map((b,i)=>{const l=locales.find(x=>x.id===b.localId);return `<div class="caja puesto ${i?"":"primero"}"><span class="num">${i+1}</span><div><b>${esc(l?.hamburguesas?.[b.burgerId])}</b><br>${esc(l?.nombre)}<br><small>${b.n} ${b.n===1?"voto":"votos"}</small></div><span class="nota">★ ${(b.suma/b.n).toFixed(1)}</span></div>`}).join("")||"<p>Todavía no hay votos. Puntuá la primera.</p>"}
+  ${juntadas.map(j=>`<div class="caja"><b>Juntada hamburguesera</b><br>${esc(j.lugar)}, ${esc(j.fecha)}${j.linkPago?.startsWith("https://")?`<br><a href="${esc(j.linkPago)}" target="_blank" rel="noopener">Reservar mi lugar</a>`:""}</div>`).join("")}`;
+}
+
+async function puntuar(){
+  if(!locales.length) return $("#vista").innerHTML="<p>Todavía no hay locales en esta localidad.</p>";
+  $("#vista").innerHTML=`<h2>Puntuar</h2><form id="p"><select name="localId">${opciones(locales.map(l=>[l.id,l.nombre]))}</select>
+  <select name="burgerId"></select><div class="estrellas">${[5,4,3,2,1].map(n=>`<input type="radio" name="puntaje" id="e${n}" value="${n}" required><label for="e${n}" title="${n} de 5">★</label>`).join("")}</div>
+  <textarea name="comentario" placeholder="¿Qué te pareció?" maxlength="500"></textarea>
+  <input name="foto" type="file" accept="image/*"><button>Publicar opinión</button></form><div id="ops"></div>`;
+  const f=$("#p");
+  const opiniones=async()=>{
+    const r=await lista(collection(db,"resenas"),where("localidad","==",loc));
+    $("#ops").innerHTML=r.filter(x=>x.localId===f.localId.value&&x.burgerId===f.burgerId.value).map(x=>`<div class="caja"><b>${esc(x.nombre)}</b> ${"★".repeat(x.puntaje)}<p>${esc(x.comentario)}</p>${x.foto?`<img src="${esc(x.foto)}" alt="Foto de la hamburguesa">`:""}</div>`).join("");
+  };
+  const burgers=()=>{f.burgerId.innerHTML=opciones(Object.entries(locales.find(l=>l.id===f.localId.value).hamburguesas??{}));opiniones()};
+  f.localId.onchange=burgers; f.burgerId.onchange=opiniones; burgers();
+  f.onsubmit=async e=>{
+    e.preventDefault(); e.submitter.disabled=true;
+    try{
+      const localId=f.localId.value,burgerId=f.burgerId.value,id=`${yo.uid}_${localId}_${burgerId}`;
+      const r={uid:yo.uid,nombre:yo.nombre,localidad:loc,localId,burgerId,puntaje:+f.puntaje.value,comentario:f.comentario.value};
+      const foto=f.foto.files[0];
+      if(foto){const destino=ref(st,`fotos/${yo.uid}/${id}`);await uploadBytes(destino,foto);r.foto=await getDownloadURL(destino)}
+      await setDoc(doc(db,"resenas",id),r,{merge:true});
+      alert("Opinión publicada"); f.comentario.value=""; f.foto.value=""; await opiniones();
+    }catch(err){alert("No se pudo publicar: "+err.code)}
+    e.submitter.disabled=false;
+  };
+}
+
+async function pasaporte(){
+  const mios=(await lista(collection(db,"usuarios",yo.uid,"sellos"))).map(s=>s.id);
+  const ganados=NIVELES.filter(([n])=>mios.length>=n);
+  const sig=NIVELES.find(([n])=>mios.length<n);
+  $("#vista").innerHTML=`<h2>Pasaporte de ${esc(yo.nombre)}</h2><p><b>${ganados.at(-1)?.[1]??"Aprendiz hamburguesero"}</b>. Tenés ${mios.length} sellos.${sig?` Te faltan ${sig[0]-mios.length} para ser ${sig[1]}.`:""}</p>
+  <p>${ganados.map(g=>"🏅 "+g[1]).join("<br>")}</p><h2>La ruta</h2>
+  ${locales.map(l=>`<div class="caja"><span class="sello ${mios.includes(l.id)?"":"falta"}">${esc(l.nombre)}</span><br><a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.nombre+" "+l.direccion+" "+loc)}">Cómo llegar</a></div>`).join("")}
+  <p>Para sellar, escaneá con la cámara el QR que está en el local.</p>`;
+}
+
+$("#nav").onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;mostrar()}};
+onAuthStateChanged(auth,u=>u?entrar(u):login());
+</script>
+</body>
+</html>
